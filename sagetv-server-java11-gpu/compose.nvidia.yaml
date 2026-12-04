@@ -1,0 +1,11 @@
+services:
+  sagetv:
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,video,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${NVIDIA_GPU_UUID:?Set the intended NVIDIA GPU UUID}"]
+              capabilities: [gpu]

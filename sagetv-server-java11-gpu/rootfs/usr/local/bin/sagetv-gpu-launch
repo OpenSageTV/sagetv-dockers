@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Container integration outside the unchanged official SageTV distribution.
+set -euo pipefail
+cd "${SAGETV_HOME:-/opt/sagetv/server}"
+[[ "${JAVA_MEM_MB:-1024}" =~ ^[0-9]+$ ]] || exit 30
+HEADLESS=true; JAVAMEM="-Xmx${JAVA_MEM_MB:-1024}m"; JAVAOPTS="${JAVAOPTS:-}"
+# Existing administrator launch settings execute only as the non-root account.
+[[ ! -e sagesettings ]] || source ./sagesettings
+rm -f -- restart restartsvc
+if [[ -e stageddeletes.txt || -e stagedrenames.txt ]]; then
+    "$JAVA_HOME/bin/java" -cp Sage.jar sage.plugin.StageCleaner
+fi
+shopt -s nullglob
+for hook in presage??*; do [[ ! -f "$hook" ]] || "./$hook"; done
+sha256sum --quiet -c /usr/local/share/sagetv-stock/protected.sha256 || {
+    echo 'Plugin staging changed protected stock files; refusing launch.' >&2; exit 31;
+}
+classpath='Sage.jar:/'
+for jar in JARs/*.jar; do classpath="$classpath:$jar"; done
+read -r -a memory_options <<< "$JAVAMEM"
+read -r -a java_options <<< "$JAVAOPTS"
+export LD_LIBRARY_PATH="$PWD:$PWD/lib:$PWD/irtunerplugins${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+# Official ImageLoader embeds PNG1.2. Its verified symbols must precede libpng16
+# introduced by modern font libraries. No global preload or rebuilt library.
+export LD_PRELOAD="$PWD/libImageLoader.so${LD_PRELOAD:+:$LD_PRELOAD}"
+printf '%s' "$$" > "$PIDFILE"
+exec "$JAVA_HOME/bin/java" "-Djava.awt.headless=$HEADLESS" "${memory_options[@]}" \
+    "${java_options[@]}" -cp "$classpath" sage.Sage 0 0 x 'sagetv Sage.properties'
