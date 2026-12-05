@@ -1,0 +1,23 @@
+services:
+  sagetv:
+    image: sagetvopen/sagetv-server-java11-gpu:latest
+    container_name: sagetvopen-sagetv-server-java11-gpu
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      PUID: "${PUID:-99}"
+      PGID: "${PGID:-100}"
+      TZ: "${TZ:-UTC}"
+      JAVA_MEM_MB: "${JAVA_MEM_MB:-1024}"
+      VERSION: "${VERSION-}"
+    volumes:
+      - appdata:/opt/sagetv
+      - ${SAGETV_MEDIA:-/srv/sagetv/media}:/var/media:ro
+      - ${SAGETV_RECORDINGS:-/srv/sagetv/recordings}:/var/tv
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+volumes:
+  appdata:

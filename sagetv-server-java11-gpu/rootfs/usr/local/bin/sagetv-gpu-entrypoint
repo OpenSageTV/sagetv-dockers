@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="${SAGETV_HOME:-/opt/sagetv/server}"
+uid="${PUID:-99}"; gid="${PGID:-100}"
+[[ "$uid" =~ ^[0-9]{1,10}$ && "$gid" =~ ^[0-9]{1,10}$ ]] || { echo 'Invalid PUID/PGID' >&2; exit 30; }
+uid=$((10#$uid)); gid=$((10#$gid))
+(( uid > 0 && uid <= 2147483647 && gid <= 2147483647 )) || { echo 'Use a non-root PUID and valid PGID' >&2; exit 30; }
+mkdir -p "$root"
+[[ ! -L "$root" ]] || { echo 'Refusing symlinked server root' >&2; exit 30; }
+[[ ! -L "$root/.sagetv-gpu.lock" ]] || exit 30
+exec 9>"$root/.sagetv-gpu.lock"
+flock -n 9 || { echo 'Appdata is already owned by another GPU container.' >&2; exit 30; }
+python3 /usr/local/lib/sagetv-gpu/fetch-stock.py --install "$root" --version "${VERSION-}"
+getent group "$gid" >/dev/null || groupadd -g "$gid" sagetv-primary
+usermod -o -u "$uid" -g "$gid" sagetv
+shopt -s nullglob
+for device in /dev/dri/* /dev/nvidia* /dev/nvidia-caps/*; do
+    [[ -c "$device" ]] || continue
+    device_gid="$(stat -c '%g' "$device")"
+    group_name="$(getent group "$device_gid" | cut -d: -f1 || true)"
+    if [[ -z "$group_name" ]]; then
+        group_name="gpu-$device_gid"; groupadd -g "$device_gid" "$group_name"
+    fi
+    usermod -aG "$group_name" sagetv
+done
+if [[ "${OPT_SETPERMS:-Y}" == Y ]]; then chown -R "$uid:$gid" "$root"; fi
+gosu sagetv test -w "$root" || { echo 'Appdata is not writable by SageTV' >&2; exit 32; }
+[[ -d /dev/dri || -c /dev/nvidia0 ]] || echo 'No GPU supplied; stock CPU-only operation remains available.'
+export PIDFILE=/tmp/sagetv.pid
+cd "$root"
+exec /usr/local/bin/sagetv-gpu-supervisor

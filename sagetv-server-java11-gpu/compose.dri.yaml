@@ -1,0 +1,4 @@
+services:
+  sagetv:
+    devices:
+      - ${DRI_DEVICE:-/dev/dri/renderD128}:${DRI_DEVICE:-/dev/dri/renderD128}

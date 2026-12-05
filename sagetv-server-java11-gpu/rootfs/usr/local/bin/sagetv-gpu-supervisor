@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Retain mapped supplementary groups; gosu numeric UID:GID would discard them.
+set -uo pipefail
+child=''; stopping=0; failures=0
+stop_child() {
+    stopping=1
+    [[ -z "$child" ]] || kill -TERM -- "-$child" 2>/dev/null || kill -TERM "$child" 2>/dev/null || true
+}
+trap stop_child TERM INT HUP QUIT
+while (( ! stopping )); do
+    started=$SECONDS
+    gosu sagetv setsid /usr/local/bin/sagetv-gpu-launch & child=$!
+    wait "$child"; result=$?
+    if (( stopping )); then wait "$child" 2>/dev/null || true; exit 0; fi
+    child=''
+    # A protected-file/config refusal is not an unexpected crash to replay.
+    (( result != 30 && result != 31 && result != 32 )) || exit "$result"
+    if [[ -e restart || -e restartsvc ]]; then
+        failures=0
+        echo 'SageTV requested a JVM restart.'
+    else
+        (( SECONDS-started < 30 )) && (( failures+=1 )) || failures=0
+        (( failures < 5 )) || { echo 'Repeated startup failure; refusing a crash loop.' >&2; exit "$result"; }
+        echo "SageTV exited ($result); restarting after 3 seconds."
+    fi
+    sleep 3 & child=$!
+    wait "$child" || true
+    child=''
+done
