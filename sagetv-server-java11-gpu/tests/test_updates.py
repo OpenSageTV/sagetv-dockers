@@ -71,6 +71,57 @@ class StockUpdateTests(unittest.TestCase):
                 stock.install(root,'v9.2.18',base/'baked/server',base/'baked/metadata')
                 with self.assertRaises(stock.OfflineError):stock.install(root,'9.2.17',base/'baked/server',base/'baked/metadata')
 
+    def test_blank_fresh_install_selects_latest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base=Path(tmp);pin=self.payload(base/'baked','9.2.18');root=base/'appdata'
+            with patch.object(stock,'resolve',return_value=pin) as lookup:
+                stock.install(root,'',base/'baked/server',base/'baked/metadata')
+                lookup.assert_called_once_with('latest',json.loads((base/'baked/metadata/release.json').read_text()))
+            self.assertEqual(stock.verified(root,root/stock.STATE/'release.json')['version'],'9.2.18')
+
+    def test_blank_keeps_older_installed_release_without_network_or_file_writes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base=Path(tmp);self.payload(base/'old','9.2.17');self.payload(base/'baked','9.2.18')
+            root=base/'appdata';root.mkdir();stock.apply_release(root,base/'old/server',base/'old/metadata')
+            (root/'Wiz.bin').write_bytes(b'existing database');before={p.relative_to(root):p.read_bytes() for p in root.rglob('*') if p.is_file()}
+            for blank in ('',None,'   '):
+                with patch.object(stock,'resolve',side_effect=AssertionError('Must not look up latest')), \
+                     patch.object(stock,'apply_release',side_effect=AssertionError('Must not overwrite installed files')):
+                    stock.install(root,blank,base/'baked/server',base/'baked/metadata')
+                self.assertEqual(before,{p.relative_to(root):p.read_bytes() for p in root.rglob('*') if p.is_file()})
+
+    def test_blank_adopts_existing_official_baked_release_without_latest_lookup(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base=Path(tmp);self.payload(base/'baked','9.2.18');root=base/'appdata'
+            import shutil
+            shutil.copytree(base/'baked/server',root);(root/'Wiz.bin').write_bytes(b'existing')
+            with patch.object(stock,'resolve',side_effect=AssertionError('No latest lookup')):
+                stock.install(root,'',base/'baked/server',base/'baked/metadata')
+            self.assertEqual((root/'Wiz.bin').read_bytes(),b'existing')
+
+    def test_verified_official_external_update_refreshes_only_metadata(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base=Path(tmp);self.payload(base/'old','9.2.17');self.payload(base/'baked','9.2.18')
+            root=base/'appdata';root.mkdir();stock.apply_release(root,base/'old/server',base/'old/metadata')
+            (root/'Sage.jar').write_bytes((base/'baked/server/Sage.jar').read_bytes())
+            (root/'Wiz.bin').write_bytes(b'existing');before=(root/'Sage.jar').stat().st_mtime_ns
+            with patch.object(stock,'resolve',side_effect=AssertionError('Known official bytes need no lookup')):
+                stock.install(root,'',base/'baked/server',base/'baked/metadata')
+            self.assertEqual(stock.verified(root,root/stock.STATE/'release.json')['version'],'9.2.18')
+            self.assertEqual((root/'Sage.jar').stat().st_mtime_ns,before)
+            self.assertEqual((root/'Wiz.bin').read_bytes(),b'existing')
+
+    def test_version_hint_never_authorizes_tampered_jar_or_native(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base=Path(tmp);self.payload(base/'baked','9.2.18');root=base/'appdata';root.mkdir()
+            stock.apply_release(root,base/'baked/server',base/'baked/metadata')
+            (root/'libImageLoader.so').write_bytes(b'not official')
+            with self.assertRaises(ValueError):stock.install(root,'',base/'baked/server',base/'baked/metadata')
+            import zipfile
+            with zipfile.ZipFile(root/'Sage.jar','w') as jar:jar.writestr('sage/Version.class',b'9.2.18.1060')
+            self.assertEqual(stock.installed_version(root),'9.2.18')
+            with self.assertRaises(ValueError):stock.install(root,'',base/'baked/server',base/'baked/metadata')
+
     def test_existing_official_appdata_is_adopted_without_reseeding(self):
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp);pin=self.payload(base/'baked','9.2.18');root=base/'appdata'

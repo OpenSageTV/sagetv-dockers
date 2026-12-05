@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Select verified official releases; no compilation, patching or add-on seeds."""
-import argparse,hashlib,json,re,shutil,tarfile,tempfile,time
+import argparse,hashlib,json,re,shutil,tarfile,tempfile,time,zipfile
 from pathlib import Path,PurePosixPath
 from urllib.error import HTTPError,URLError
 from urllib.request import Request,urlopen
@@ -127,6 +127,45 @@ def write_state(root,source):
         temporary.replace(target)
     safe_path(root,'.SAGE_CUR_VERSION').write_text('v'+json.loads((source/'release.json').read_text())['version']+'\n')
 
+def installed_version(root):
+    """A bounded version hint only; official archive hashes must still prove it."""
+    try:
+        with zipfile.ZipFile(safe_path(root,'Sage.jar')) as jar:
+            with jar.open('sage/Version.class') as stream:body=stream.read(128*1024+1)
+        if len(body)>128*1024:raise ValueError('Version class exceeds limit')
+        hints=set(re.findall(rb'(?<![0-9.])([0-9]+\.[0-9]+\.[0-9]+)\.[0-9]+(?![0-9.])',body))
+        if len(hints)!=1:raise ValueError('Unrecognized official version hint')
+        return version(hints.pop().decode('ascii'))
+    except (zipfile.BadZipFile,KeyError,OSError) as error:
+        raise ValueError('Cannot identify installed official Sage.jar; preserve appdata') from error
+
+def adopt(root,dist,baked,baseline):
+    """Recognize installed official bytes without replacing any application file."""
+    try:current=verified(root,baked/'release.json')
+    except ValueError:
+        number=installed_version(root)
+        if number==baseline['version']:raise ValueError('Installed files do not match the official baked release')
+        with tempfile.TemporaryDirectory(prefix='sagetv-adopt-') as tmp:
+            base=Path(tmp);pin=resolve(number,baseline);download(pin,base/'official.tar.gz')
+            extract(base/'official.tar.gz',base/'server',pin)
+            current=verified(root,base/'metadata/release.json');write_state(root,base/'metadata')
+    else:write_state(root,baked)
+    print('Recognized existing official SageTV '+current['version']+'; application files unchanged.',flush=True)
+    return current
+
+def current_release(root,dist,baked,baseline):
+    state=safe_path(root,STATE);metadata=safe_path(state,'release.json')
+    if metadata.exists():
+        try:return verified(root,metadata)
+        except ValueError:
+            previous=json.loads(metadata.read_text())
+            # An unchanged JAR cannot justify accepting a changed native/FFmpeg.
+            if digest(safe_path(root,'Sage.jar'))==previous['files']['Sage.jar']:raise
+    if safe_path(root,'Sage.jar').is_file():return adopt(root,dist,baked,baseline)
+    if any(p.name!='.sagetv-gpu.lock' for p in root.iterdir()):
+        raise ValueError('Incomplete appdata without Sage.jar; preserve it and use a separate test directory')
+    return None
+
 def apply_release(root,payload,metadata,previous=None):
     """Only official payload files; retain site state, back up and roll back file changes."""
     target=json.loads((metadata/'release.json').read_text())
@@ -179,27 +218,17 @@ def apply_release(root,payload,metadata,previous=None):
 
 def install(root,requested,dist=Path('/usr/local/share/sagetv-dist'),
             baked=Path('/usr/local/share/sagetv-stock')):
-    if requested!='latest':version(requested)
+    requested=(requested or '').strip()
+    if requested and requested!='latest':version(requested)
     root.mkdir(parents=True,exist_ok=True)
     if root.is_symlink():raise ValueError('Refusing symlinked server root')
     baseline=json.loads((baked/'release.json').read_text())
-    state=safe_path(root,STATE);metadata=safe_path(state,'release.json')
-    current=verified(root,metadata) if metadata.exists() else None
-    if not current and (root/'Sage.jar').exists():
-        # Same-release adoption works offline. Legacy versions need their public
-        # version marker (or VERSION=current) and independently verified archive.
-        try:current=verified(root,baked/'release.json')
-        except ValueError:
-            marker=safe_path(root,'.SAGE_CUR_VERSION')
-            old=marker.read_text().strip() if marker.is_file() else requested
-            if old=='latest':raise ValueError('Unrecognized appdata: set VERSION to its current official release first')
-            with tempfile.TemporaryDirectory(prefix='sagetv-adopt-') as tmp:
-                base=Path(tmp);pin=resolve(old,baseline);download(pin,base/'official.tar.gz')
-                extract(base/'official.tar.gz',base/'server',pin)
-                current=verified(root,base/'metadata/release.json');write_state(root,base/'metadata')
-        else:write_state(root,baked)
-    elif not current and any(p.name!='.sagetv-gpu.lock' for p in root.iterdir()):
-        raise ValueError('Incomplete appdata without Sage.jar; preserve it and use a separate test directory')
+    current=current_release(root,dist,baked,baseline)
+    if not requested:
+        if current:
+            print('VERSION is blank; keeping installed official SageTV '+current['version']+' without update lookup.',flush=True)
+            return
+        requested='latest'
     try:pin=resolve(requested,baseline)
     except OfflineError:
         available=current or baseline
@@ -222,9 +251,21 @@ def install(root,requested,dist=Path('/usr/local/share/sagetv-dist'),
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--install',type=Path);parser.add_argument('--version',default='latest')
+    parser.add_argument('--install',type=Path);parser.add_argument('--version',default='')
+    parser.add_argument('--verify-installed',type=Path)
     args=parser.parse_args()
-    if args.install:
+    if args.verify_installed:
+        try:
+            root=args.verify_installed
+            baked=Path('/usr/local/share/sagetv-stock')
+            current=current_release(root,Path('/usr/local/share/sagetv-dist'),baked,
+                                    json.loads((baked/'release.json').read_text()))
+            if not current:raise ValueError('No installed official server')
+            selected=args.version.strip()
+            if selected and selected!='latest' and version(selected)!=current['version']:
+                raise ValueError('Installed release differs from explicit VERSION; choose blank/latest or restore the selected release')
+        except Exception as error:parser.exit(31,'Installed release verification refused: '+str(error)+'\n')
+    elif args.install:
         try:install(args.install,args.version)
         except Exception as error:parser.exit(31,'Stock release selection refused: '+str(error)+'\n')
     else:

@@ -12,6 +12,7 @@ if [[ -e stageddeletes.txt || -e stagedrenames.txt ]]; then
 fi
 shopt -s nullglob
 for hook in presage??*; do [[ ! -f "$hook" ]] || "./$hook"; done
+python3 /usr/local/lib/sagetv-gpu/fetch-stock.py --verify-installed "$PWD" --version "${VERSION-}"
 sha256sum --quiet -c .sagetv-gpu-stock/protected.sha256 || {
     echo 'Plugin staging changed protected stock files; refusing launch.' >&2; exit 31;
 }

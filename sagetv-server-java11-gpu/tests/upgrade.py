@@ -65,6 +65,13 @@ sha256sum --quiet -c /opt/sagetv/wiz-before.sha256
 test "$(cat .SAGE_CUR_VERSION)" = v9.2.17
 ''',network='bridge');finish(adopt)
         mark('existing-official-appdata-adoption','Actual9.2.17 archive/API digest and all protected bytes, existing database unchanged')
+        keep=run('blank-keeps-old',args.image,'''python3 /usr/local/lib/sagetv-gpu/fetch-stock.py --install /opt/sagetv/server --version ""
+cd /opt/sagetv/server
+sha256sum --quiet -c .sagetv-gpu-stock/protected.sha256
+sha256sum --quiet -c /opt/sagetv/wiz-before.sha256
+test "$(cat .SAGE_CUR_VERSION)" = v9.2.17
+''');finish(keep)
+        mark('blank-keeps-older-offline','Blank VERSION preserves installed9.2.17 against a9.2.18 image, without networking or latest lookup')
         update=run('latest-update',args.image,'''python3 /usr/local/lib/sagetv-gpu/fetch-stock.py --install /opt/sagetv/server --version latest
 cd /opt/sagetv/server
 sha256sum --quiet -c .sagetv-gpu-stock/protected.sha256
@@ -93,6 +100,34 @@ test -s backups/gpu-update-9.2.18-*/Wiz.bin
         final=run('final',args.image);ready(final)
         shell(final,'cd "$SAGETV_HOME"; sha256sum --quiet -c .sagetv-gpu-stock/protected.sha256; test "$(cat plugins/gpu-review-test/marker)" = preserved; grep -q "^gpu_review_sentinel=preserved$" Sage.properties')
         mark('post-refusal-preservation','Unchanged official Core/site sentinel boots after rejected version request')
+        docker('stop','--time','20',final)
+        # Choose an older official release deliberately, then simulate only the
+        # exact official protected-file replacement via public StageCleaner. This is not a
+        # claim that the stock STV notification installs a full server release.
+        prepare=run('prepare-staging',args.image,'''python3 /usr/local/lib/sagetv-gpu/fetch-stock.py --install /opt/sagetv/server --version v9.2.17
+cd /opt/sagetv/server
+sha256sum Wiz.bin > /opt/sagetv/wiz-before-stage.sha256
+python3 - <<'PY'
+import json, pathlib, shutil
+root=pathlib.Path.cwd()
+files=json.loads(pathlib.Path('/usr/local/share/sagetv-stock/release.json').read_text())['files']
+pairs=[]
+for name in files:
+    if name in ('Sage.jar','ffmpeg') or name.endswith('.so'):
+        staged=root/(name+'.official-stage')
+        shutil.copy2(pathlib.Path('/usr/local/share/sagetv-dist')/name,staged)
+        pairs.extend((name+'.official-stage',name))
+(root/'stagedrenames.txt').write_text('\\n'.join(pairs)+'\\n')
+PY
+chown 99:100 stagedrenames.txt
+''',network='bridge');finish(prepare)
+        staged=run('staged-official',args.image,selected='');ready(staged)
+        shell(staged,'cd "$SAGETV_HOME"; sha256sum --quiet -c .sagetv-gpu-stock/protected.sha256; test "$(cat .SAGE_CUR_VERSION)" = v9.2.18; test ! -e stagedrenames.txt; test "$(cat plugins/gpu-review-test/marker)" = preserved')
+        mark('official-staged-update-recognized','Actual stock StageCleaner installs verified9.2.18 protected files; launcher recognizes official protected20 without overwriting Core or source settings; blank does not revert it')
+        docker('stop','--time','20',staged)
+        kept=run('blank-keeps-staged',args.image,selected='');ready(kept)
+        shell(kept,'cd "$SAGETV_HOME"; sha256sum --quiet -c .sagetv-gpu-stock/protected.sha256; test "$(cat .SAGE_CUR_VERSION)" = v9.2.18')
+        mark('blank-retains-external-update','Subsequent offline container start keeps the independently verified externally updated official release')
         report['passed']=True
     except Exception as error:report.update(errorType=type(error).__name__,error=str(error)[:2200])
     finally:

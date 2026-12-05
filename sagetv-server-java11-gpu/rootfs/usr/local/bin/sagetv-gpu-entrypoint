@@ -10,7 +10,7 @@ mkdir -p "$root"
 [[ ! -L "$root/.sagetv-gpu.lock" ]] || exit 30
 exec 9>"$root/.sagetv-gpu.lock"
 flock -n 9 || { echo 'Appdata is already owned by another GPU container.' >&2; exit 30; }
-python3 /usr/local/lib/sagetv-gpu/fetch-stock.py --install "$root" --version "${VERSION:-latest}"
+python3 /usr/local/lib/sagetv-gpu/fetch-stock.py --install "$root" --version "${VERSION-}"
 getent group "$gid" >/dev/null || groupadd -g "$gid" sagetv-primary
 usermod -o -u "$uid" -g "$gid" sagetv
 shopt -s nullglob

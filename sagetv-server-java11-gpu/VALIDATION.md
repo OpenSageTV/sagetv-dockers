@@ -1,5 +1,75 @@
 # GPU image validation
 
+## Current default — blank VERSION, GPU-UPSTREAM-004
+
+The user refined the earlier review policy: VERSION is blank/unset by default.
+Fresh empty appdata selects latest stable; Docker updates/restarts preserve an
+existing verified official release without a latest lookup. Explicit latest or
+an exact version remains available. The historical GPU-UPSTREAM-003 results
+below retain their original latest-by-default policy and test image.
+The current README/table and template are authoritative for the new default.
+
+Completed Intel and RTX2060 plugin/client/pipeline/filter/runtime-rate/recovery
+and timing evidence is consolidated in [GPU_TEST_RESULTS.md](GPU_TEST_RESULTS.md).
+That document separates new-image Intel worker proof, existing-image Intel
+plugin/client results and actual new-image NVIDIA end-to-end qualification.
+It does not seed plugins or claim later official releases repeat the GPU matrix.
+
+Affected current validation passes:23 Linux container/source/update unit tests
+and11 GPU-checker unit tests,8 real stock runtime gates,10 real official-release
+adoption/update/offline/locking/staging gates, original PNG negative6/positive0,
+and non-root UID99/GID65432 actual device-open checks. Base/DRM/NVIDIA Compose
+configurations and source/generated Unraid template parity pass. A transient
+official archive outage in one repeat is recorded as a failed attempt, not an
+application pass; the complete subsequent ten-row run passes. An incomplete
+JAR-only staging stimulus correctly refused mixed old/new official binaries;
+staging the matching official protected files passes. No Core guard was relaxed.
+
+Final packaged image index:
+`282dfac80dedb7adad6904f1488237e066800857adc0a5e2b0cbaadf406b029c`.
+Lifecycle/native/update runs use the same OS/launcher/stock payload before the
+final checker-only consolidation; final-image source/unit/package checks cover
+that last source-layout change. No production server/image is replaced.
+
+### Standalone plugin-independent GPU checker
+
+The command now lives directly in `gpu-check/` within this Docker target, at
+the user's request: no separate project/repository or source-mirror step.
+Python orchestrates the checks; an isolated compiled Ubuntu FFmpeg8.0.1 engine
+performs actual hardware work. Its libraries/environment never enter SageTV's
+playback PATH or replace original FFmpeg. No plugin is installed to run it.
+
+- Actual idle Ubuntu RTX2060 / driver620.73.04 run:9 hardware pipelines pass,
+  H264/HEVC encode, MPEG2/H264 decode, GPU scale, YADIF/BWDIF CUDA deinterlace,
+  combined hardware decode-scale-encode and decode-deinterlace-encode.
+  Each produces30 frames; encoded outputs independently decode30 frames.
+- AV1 NVENC is explicitly UNSUPPORTED on this tested device/driver, not PASS.
+  The initial command classified that rejection as FAIL; the corrected status
+  distinguishes explicit encoder-feature rejection from missing-driver/init
+  failures. A second real run exits0 with9PASS/1UNSUPPORTED/no failed pipelines.
+- The tested diagnostic image is9c419427. Final282dfac8 changes only docs/test
+  packaging/consolidation; checker and private-engine bytes are unchanged.
+  Diagnostic process runs non-root UID999 in the isolated throwaway container,
+  without server appdata/recording mounts or network. This is not a new plugin/
+  client playback matrix or an upgrade of the commissioned9.2.17 server.
+- All four finite synthetic fixtures pass on the private engine. No-GPU reports
+  NOT_TESTED/exit2; an expected-but-unmapped GPU reports FAIL/exit1. Merely
+  listing an encoder or running nvidia-smi is not hardware PASS. NVIDIA's
+  optional DRM node does not falsely fail a successful CUDA UUID route.
+- Ordinary CLI cannot perform the plugin's in-place bitrate reconfiguration:
+  that row stays NOT_TESTED here. The separately measured QSV/NVENC high/low/
+  recovery results remain in GPU_TEST_RESULTS.md, not inferred from this test.
+- No new Intel checker run while the shared host records; AMD absent. Those
+  checker rows remain untested, distinct from earlier Intel pipeline proof.
+  `.225` stock20 hashes and original server image/start identity remain equal
+  before/after. Guarded owned container/image/staging cleanup passes.
+
+Unraid has expected-path settings/examples for Intel/AMD and UUID/runtime for
+NVIDIA. Intel/AMD still require an actual Device mapping or `--device=...` in
+Extra Parameters. No empty Device configs are seeded: Unraid's command builder
+can emit invalid empty device arguments even for optional fields. Template
+variables alone do not expose hardware; the checker detects missing mappings.
+
 ## 2026-12-05 — maintainer review / official update policy
 
 Ken/jusjoken's review is addressed without changing any inherited image lane.
@@ -13,27 +83,27 @@ manager-owned add-ons and narrowly scoped original-ImageLoader preload risk.
 Affected validation on the new local production image
 `7598eb558ce8ea7814e0ef3d2f5f2be5c2fe4c8dfe57358003502bb60e6333cd`:
 
--17 Linux unit/source/update tests pass (no skips): official release/tag/digest
+- 17 Linux unit/source/update tests pass (no skips): official release/tag/digest
   selection; bad archives and unsafe paths; existing-appdata adoption; backup,
   rollback and site-state preservation; offline and exact-version boundaries;
   no automatic downgrade/reinstall; template parity and optional GPU routes.
--8 actual isolated runtime gates pass on official9.2.18: no-GPU/non-root boot,
+- 8 actual isolated runtime gates pass on official9.2.18: no-GPU/non-root boot,
   all20 protected files, stock software encode/decode, real TCP/UDP discovery,
   official StageCleaner/hooks/JVM restart, container restart, graceful stop and
   altered throwaway Core refusal without overwrite.
--7 actual isolated upgrade/lifecycle gates pass: adopt real official9.2.17,
+- 7 actual isolated upgrade/lifecycle gates pass: adopt real official9.2.17,
   upgrade to latest9.2.18 with verified bytes and backup, preserve Wiz.bin byte-
   for-byte before JVM start plus settings and unrelated plugin marker, boot
   latest, refuse concurrent GPU-container appdata use, boot verified cache with
   networking disabled, refuse an unavailable explicit version, and boot again
   with preserved stock/site state. The plugin marker is a preservation fixture,
   not a claim of a new plugin-manager install/removal test.
--Actual9.2.18 native PNG negative/positive still reproduces the conflict
+- Actual9.2.18 native PNG negative/positive still reproduces the conflict
   (exit6) and correction (exit0) using the unchanged official ImageLoader.
   A separate existing toolchain compiled the probe; no compiler entered the
   production image. UID99 retains synthetic GID65432 and actually opens the
   mode0660 container-private test node. This is not a hardware GPU claim.
--All owned test containers, volumes and networks are removed. Existing servers,
+- All owned test containers, volumes and networks are removed. Existing servers,
   host drivers, media and production appdata are untouched; no registry push.
 
 Official9.2.18 archive SHA256:

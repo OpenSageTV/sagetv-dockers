@@ -7,16 +7,23 @@ COPY stock-release.json /stock-release.json
 COPY fetch-stock.py /fetch-stock.py
 RUN python3 /fetch-stock.py
 
+FROM ubuntu:26.04@sha256:2260313b31c8c011cd2eebe728008efac1b3982be73eb71348ea2648d2c0e09b AS gpu-diagnostics
+# Private, separately named distro engine; not SageTV FFmpeg or a seeded plugin.
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg python3 \
+    && rm -rf /var/lib/apt/lists/*
+COPY gpu-check/bundle_engine.py /bundle_engine.py
+RUN python3 /bundle_engine.py
+
 FROM ubuntu:26.04@sha256:2260313b31c8c011cd2eebe728008efac1b3982be73eb71348ea2648d2c0e09b AS production
 ARG SOURCE_REVISION=unknown
 LABEL org.opencontainers.image.title="SageTV Server Java11 GPU" \
       org.opencontainers.image.source="https://github.com/OpenSageTV/sagetv-dockers" \
       org.opencontainers.image.revision="${SOURCE_REVISION}" \
       org.sagetv.core.flavor="stock" \
-      org.sagetv.core.version-policy="latest-on-start-or-VERSION"
+      org.sagetv.core.version-policy="blank-keeps-installed-or-explicit-VERSION"
 ENV JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64 \
     SAGETV_HOME=/opt/sagetv/server PUID=99 PGID=100 JAVA_MEM_MB=1024 \
-    OPT_SETPERMS=Y VERSION=latest LANG=C.UTF-8 TZ=UTC TINI_SUBREAPER=1
+    OPT_SETPERMS=Y VERSION="" LANG=C.UTF-8 TZ=UTC TINI_SUBREAPER=1
 # No application add-ons, system ffmpeg or NVIDIA kernel driver in this image.
 # The host supplies GPU devices; NVIDIA's host runtime injects matching libraries.
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
@@ -30,6 +37,9 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
     && useradd --system --create-home --home-dir /opt/sagetv --shell /bin/bash sagetv
 COPY --from=stock /stock/server/ /usr/local/share/sagetv-dist/
 COPY --from=stock /stock/metadata/ /usr/local/share/sagetv-stock/
+COPY --from=gpu-diagnostics /bundle/opt/sagetv-gpu-check/ /opt/sagetv-gpu-check/
+COPY gpu-check/ /opt/sagetv-gpu-check/source/
+COPY gpu-check/checker.py /usr/local/bin/sagetv-gpu-check
 COPY fetch-stock.py /usr/local/lib/sagetv-gpu/fetch-stock.py
 COPY rootfs/ /
 RUN sed -i 's/\r$//' /usr/local/bin/sagetv-gpu-* \

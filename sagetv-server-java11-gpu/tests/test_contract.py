@@ -73,7 +73,17 @@ class StockGpuContract(unittest.TestCase):
         tree=ET.fromstring(template.read_text())
         self.assertEqual(tree.findtext('Name'),'sagetvopen-sagetv-server-java11-gpu')
         self.assertEqual(tree.findtext('Privileged'),'false')
-        self.assertFalse([x for x in tree.findall('Config') if x.get('Type')=='Device'])
+        devices=[x for x in tree.findall('Config') if x.get('Type')=='Device']
+        self.assertEqual(devices,[])  # Unraid emits even blank Device values.
+        hints={x.get('Target'):x for x in tree.findall('Config')}
+        for key in ('SAGETV_INTEL_GPU_DEVICE','SAGETV_AMD_GPU_DEVICE'):
+            self.assertEqual(hints[key].get('Default'),'');self.assertFalse(hints[key].text)
+            self.assertEqual(hints[key].get('Required'),'false')
+            self.assertIn('does NOT map',hints[key].get('Description'))
+        self.assertIn('/dev/dri/renderD128',hints['SAGETV_INTEL_GPU_DEVICE'].get('Description'))
+        self.assertIn('/dev/dri/renderD129',hints['SAGETV_AMD_GPU_DEVICE'].get('Description'))
+        self.assertIn('--runtime=nvidia',tree.findtext('Overview'))
+        self.assertIn('/dev/nvidia-uvm',tree.findtext('Overview'))
         base=(ROOT/'compose.yaml').read_text()
         self.assertNotIn('devices:',base);self.assertNotIn('runtime:',base)
         nvidia=(ROOT/'compose.nvidia.yaml').read_text()
@@ -90,8 +100,25 @@ class StockGpuContract(unittest.TestCase):
         generated=(ROOT.parent/'unRAID/sagetvopen-sagetv/sagetv-server-java11-gpu.xml').read_text()
         date=ET.fromstring(generated).findtext('Date')
         self.assertEqual(template.replace('{{TEMPLATE_DATE}}',date),generated)
-        self.assertIn('Target="VERSION" Default="latest"',template)
+        self.assertIn('Target="VERSION" Default=""',template)
+        self.assertIn('Name="SageTV version (optional)"',template)
+        self.assertIn('VERSION: "${VERSION-}"',(ROOT/'compose.yaml').read_text())
+        self.assertIn('VERSION=""',docker)
+        self.assertIn('--version "${VERSION-}"',(ROOT/'rootfs/usr/local/bin/sagetv-gpu-entrypoint').read_text())
         self.assertIn('/mnt/user/sagemedia/tv',template)
         self.assertNotIn('9.2.17',(ROOT/'Dockerfile').read_text())
+
+    def test_private_diagnostic_engine_and_local_source(self):
+        docker=(ROOT/'Dockerfile').read_text()
+        self.assertIn('AS gpu-diagnostics',docker)
+        self.assertIn('COPY --from=gpu-diagnostics /bundle/opt/sagetv-gpu-check/',docker)
+        self.assertNotIn('/usr/bin/ffmpeg /usr/bin/',docker)
+        source=ROOT/'gpu-check'
+        for name in ('checker.py','bundle_engine.py','LICENSE','README.md','tests/test_checker.py'):
+            self.assertTrue((source/name).is_file())
+        self.assertFalse((source/'snapshot.json').exists())
+        checker=(source/'checker.py').read_text()
+        self.assertIn("ENGINE=Path('/opt/sagetv-gpu-check/engine/bin/ffmpeg')",checker)
+        self.assertNotIn("shutil.which('ffmpeg')",checker)
 
 if __name__=='__main__':unittest.main()
