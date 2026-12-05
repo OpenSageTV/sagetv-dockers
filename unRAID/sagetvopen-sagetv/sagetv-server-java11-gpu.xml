@@ -5,23 +5,24 @@
   <Registry>https://hub.docker.com/r/sagetvopen/sagetv-server-java11-gpu/</Registry>
   <Project>https://github.com/OpenSageTV/sagetv-dockers</Project>
   <Support>https://github.com/OpenSageTV/Community/discussions</Support>
-  <Date>2026-12-04</Date>
+  <Date>2026-12-05</Date>
   <Beta>True</Beta>
   <Network>host</Network>
   <Privileged>false</Privileged>
-  <Overview>Stock SageTV 9.2.17 / Java11 on Ubuntu26.04 with optional Intel/AMD/NVIDIA GPU userspace support. Existing images are unchanged. Use separate empty appdata; no automatic migration or plugin installation. Hardware transcoding requires a compatible plugin installed through SageTV. For Intel/AMD add the available /dev/dri render Device mapping; none is required for CPU-only operation. NVIDIA needs the host driver/runtime plus selected GPU UUID and compute,video,utility capabilities. GPU driver/kernel support remains on the Unraid host. Never use the same appdata or conflicting host ports/tuners as another active server. Use a unique custom LAN IP for coexistence. See the repository GPU README for tested scope and configuration.</Overview>
+  <Overview>SageTV DVR with Java 11 on modern Ubuntu, with optional Intel, AMD or NVIDIA hardware transcoding through a compatible SageTV plugin. Uses the latest official SageTV release on restart unless you select a version. Existing Docker images are unchanged. For a first test, use separate appdata. To reuse an existing server, back it up and stop its old container first. See the GPU README for setup and tested hardware.</Overview>
   <Category>MediaServer:Video</Category>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
   <Icon>https://raw.githubusercontent.com/OpenSageTV/sagetv-dockers/master/resources/SageTVOS_icon.png</Icon>
   <ExtraParams/>
-  <Config Name="SageTV Appdata" Target="/opt/sagetv" Default="/mnt/user/appdata/sagetv-server-java11-gpu" Mode="rw" Type="Path" Display="always" Required="true" Description="Separate appdata; never point to a running server's database.">/mnt/user/appdata/sagetv-server-java11-gpu</Config>
+  <Config Name="SageTV Appdata" Target="/opt/sagetv" Default="/mnt/user/appdata/sagetv-server-java11-gpu" Mode="rw" Type="Path" Display="always" Required="true" Description="Use separate appdata for testing. To reuse existing appdata, back it up and stop the old container first.">/mnt/user/appdata/sagetv-server-java11-gpu</Config>
   <Config Name="Media" Target="/var/media" Default="/mnt/user/sagemedia" Mode="ro" Type="Path" Display="always" Required="true" Description="Read-only existing library by default; configure recording writes separately.">/mnt/user/sagemedia</Config>
-  <Config Name="Recording storage" Target="/var/tv" Default="/mnt/user/sagetv-gpu-recordings" Mode="rw" Type="Path" Display="always" Required="false" Description="Select this dedicated recording path in SageTV.">/mnt/user/sagetv-gpu-recordings</Config>
+  <Config Name="Recording storage" Target="/var/tv" Default="/mnt/user/sagemedia/tv" Mode="rw" Type="Path" Display="always" Required="false" Description="Choose your recording share and configure this path in SageTV; use separate writes for simultaneous test servers.">/mnt/user/sagemedia/tv</Config>
   <Config Name="Extra media" Target="/var/mediaext" Default="/mnt/user/media/videos" Mode="ro" Type="Path" Display="advanced" Required="false" Description="Optional read-only imported media.">/mnt/user/media/videos</Config>
   <Config Name="User ID" Target="PUID" Default="99" Type="Variable" Display="advanced" Required="true" Description="Non-root SageTV UID.">99</Config>
   <Config Name="Group ID" Target="PGID" Default="100" Type="Variable" Display="advanced" Required="true" Description="Primary GID; mapped GPU groups are discovered separately.">100</Config>
   <Config Name="Timezone" Target="TZ" Default="UTC" Type="Variable" Display="always" Required="true" Description="Set your local timezone.">UTC</Config>
   <Config Name="JVM heap MB" Target="JAVA_MEM_MB" Default="1024" Type="Variable" Display="advanced" Required="true" Description="Java heap megabytes.">1024</Config>
+  <Config Name="SageTV version" Target="VERSION" Default="latest" Type="Variable" Display="always" Required="true" Description="latest checks for official stable updates on container start. Set an exact release such as v9.2.18 to keep that version.">latest</Config>
   <Config Name="Set appdata ownership" Target="OPT_SETPERMS" Default="Y" Type="Variable" Display="advanced" Required="true" Description="Y sets appdata ownership; N retains managed ownership.">Y</Config>
   <Config Name="NVIDIA GPU UUID (optional)" Target="NVIDIA_VISIBLE_DEVICES" Default="" Type="Variable" Display="advanced" Required="false" Description="Only with configured host NVIDIA runtime; blank for Intel/AMD/CPU-only."/>
   <Config Name="NVIDIA library capabilities" Target="NVIDIA_DRIVER_CAPABILITIES" Default="compute,video,utility" Type="Variable" Display="advanced" Required="false" Description="NVIDIA host-injected video/compute/utility libraries.">compute,video,utility</Config>

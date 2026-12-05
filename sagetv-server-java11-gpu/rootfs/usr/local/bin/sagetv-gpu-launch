@@ -12,7 +12,7 @@ if [[ -e stageddeletes.txt || -e stagedrenames.txt ]]; then
 fi
 shopt -s nullglob
 for hook in presage??*; do [[ ! -f "$hook" ]] || "./$hook"; done
-sha256sum --quiet -c /usr/local/share/sagetv-stock/protected.sha256 || {
+sha256sum --quiet -c .sagetv-gpu-stock/protected.sha256 || {
     echo 'Plugin staging changed protected stock files; refusing launch.' >&2; exit 31;
 }
 classpath='Sage.jar:/'

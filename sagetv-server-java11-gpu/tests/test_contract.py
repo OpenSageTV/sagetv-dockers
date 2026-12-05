@@ -63,6 +63,9 @@ class StockGpuContract(unittest.TestCase):
             self.assertIn(token,launch)
         self.assertLess(launch.index('"./$hook"'),launch.index('sha256sum --quiet'))
         self.assertLess(launch.index('sha256sum --quiet'),launch.index('export LD_PRELOAD='))
+        self.assertIn('.sagetv-gpu-stock/protected.sha256',launch)
+        self.assertIn('flock -n 9',entry)
+        self.assertNotIn('9.2.17',entry)
         self.assertNotIn('java.se.ee',launch)
 
     def test_templates_and_vendor_overrides_are_opt_in(self):
@@ -87,5 +90,8 @@ class StockGpuContract(unittest.TestCase):
         generated=(ROOT.parent/'unRAID/sagetvopen-sagetv/sagetv-server-java11-gpu.xml').read_text()
         date=ET.fromstring(generated).findtext('Date')
         self.assertEqual(template.replace('{{TEMPLATE_DATE}}',date),generated)
+        self.assertIn('Target="VERSION" Default="latest"',template)
+        self.assertIn('/mnt/user/sagemedia/tv',template)
+        self.assertNotIn('9.2.17',(ROOT/'Dockerfile').read_text())
 
 if __name__=='__main__':unittest.main()

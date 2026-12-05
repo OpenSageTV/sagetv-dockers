@@ -5,20 +5,12 @@ uid="${PUID:-99}"; gid="${PGID:-100}"
 [[ "$uid" =~ ^[0-9]{1,10}$ && "$gid" =~ ^[0-9]{1,10}$ ]] || { echo 'Invalid PUID/PGID' >&2; exit 30; }
 uid=$((10#$uid)); gid=$((10#$gid))
 (( uid > 0 && uid <= 2147483647 && gid <= 2147483647 )) || { echo 'Use a non-root PUID and valid PGID' >&2; exit 30; }
-[[ -z "${VERSION:-}" || "${VERSION}" == 9.2.17 || "${VERSION}" == v9.2.17 ]] || {
-    echo 'This image pins official v9.2.17; select a matching image for another release.' >&2; exit 30;
-}
 mkdir -p "$root"
 [[ ! -L "$root" ]] || { echo 'Refusing symlinked server root' >&2; exit 30; }
-if [[ ! -f "$root/Sage.jar" ]]; then
-    [[ -z "$(find "$root" -mindepth 1 -maxdepth 1 -print -quit)" ]] || {
-        echo 'Initialize empty separate appdata; no automatic migration or overwrite.' >&2; exit 30;
-    }
-    cp -a /usr/local/share/sagetv-dist/. "$root/"
-fi
-(cd "$root" && sha256sum --quiet -c /usr/local/share/sagetv-stock/protected.sha256) || {
-    echo 'Stock binary mismatch; preserve appdata and select the matching release.' >&2; exit 31;
-}
+[[ ! -L "$root/.sagetv-gpu.lock" ]] || exit 30
+exec 9>"$root/.sagetv-gpu.lock"
+flock -n 9 || { echo 'Appdata is already owned by another GPU container.' >&2; exit 30; }
+python3 /usr/local/lib/sagetv-gpu/fetch-stock.py --install "$root" --version "${VERSION:-latest}"
 getent group "$gid" >/dev/null || groupadd -g "$gid" sagetv-primary
 usermod -o -u "$uid" -g "$gid" sagetv
 shopt -s nullglob

@@ -16,6 +16,8 @@ def docker(*args,check=True):
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--image',required=True)
     p.add_argument('--runner-container',help='Existing Docker test runner to attach to this owned network')
+    p.add_argument('--version',default=json.loads((Path(__file__).resolve().parents[1]/'stock-release.json').read_text())['version'],
+                   help='Exact deterministic test release; latest explicitly tests discovery')
     p.add_argument('--output',type=Path,required=True);a=p.parse_args()
     if a.output.exists():p.error('Choose a unique report path')
     run='sagetv-gpu-test-'+uuid.uuid4().hex[:12];label='org.sagetv.gpu.test';rows=[];attached=False
@@ -48,10 +50,11 @@ def main():
         docker('volume','create','--label',label+'='+run,volume)
         ports=[] if a.runner_container else ['-p','127.0.0.1::42024','-p','127.0.0.1::7818','-p','127.0.0.1::31099','-p','127.0.0.1::31100/udp']
         docker('run','-d','--name',name,'--network',network,'--label',label+'='+run,
-               '--mount','type=volume,source='+volume+',target=/opt/sagetv','-e','JAVA_MEM_MB=512',*ports,a.image)
+               '--mount','type=volume,source='+volume+',target=/opt/sagetv','-e','JAVA_MEM_MB=512',
+               '-e','VERSION='+a.version,*ports,a.image)
         if a.runner_container:docker('network','connect',network,a.runner_container);attached=True
         healthy();mark('no-gpu-boot','No GPU mapping/runtime, no add-on or capture setup')
-        checks=shell('cd "$SAGETV_HOME"; sha256sum -c /usr/local/share/sagetv-stock/protected.sha256; ./ffmpeg -version >/dev/null; command -v ifconfig')
+        checks=shell('cd "$SAGETV_HOME"; sha256sum -c .sagetv-gpu-stock/protected.sha256; ./ffmpeg -version >/dev/null; command -v ifconfig')
         count=checks.count(': OK');assert count>=3;report['protectedFiles']=count
         shell('test "$(stat -c %u /proc/$(cat /tmp/sagetv.pid))" = 99; test ! -e /usr/bin/ffmpeg; test ! -d /usr/local/share/sagetv-options')
         mark('stock-nonroot',f'{count} original protected files; original ffmpeg executes; UID99')
@@ -95,7 +98,7 @@ test "$(cat plugins/gpu-contract-test/marker)" = keep
 test "$(cat plugins/gpu-contract-test/updated)" = upgraded
 test "$(cat plugins/gpu-contract-test/hook)" = hook
 for path in plugins/gpu-contract-test/old plugins/gpu-contract-test/incoming stageddeletes.txt stagedrenames.txt restart restartsvc; do test ! -e "$path"; done
-sha256sum --quiet -c /usr/local/share/sagetv-stock/protected.sha256''')
+sha256sum --quiet -c .sagetv-gpu-stock/protected.sha256''')
         mark('stagecleaner-restart-hooks','Actual official cleaner and presage hook; synthetic marker request, not plugin install')
         docker('restart','--time','20',name);healthy()
         shell('test "$(cat "$SAGETV_HOME/plugins/gpu-contract-test/marker")" = keep')

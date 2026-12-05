@@ -12,17 +12,16 @@ ARG SOURCE_REVISION=unknown
 LABEL org.opencontainers.image.title="SageTV Server Java11 GPU" \
       org.opencontainers.image.source="https://github.com/OpenSageTV/sagetv-dockers" \
       org.opencontainers.image.revision="${SOURCE_REVISION}" \
-      org.opencontainers.image.version="9.2.17" \
       org.sagetv.core.flavor="stock" \
-      org.sagetv.core.jar.sha256="d76ded981b9bc51e25b9cec821b6abeb771b46c2996dc45e453349b5e703fcb0"
+      org.sagetv.core.version-policy="latest-on-start-or-VERSION"
 ENV JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64 \
     SAGETV_HOME=/opt/sagetv/server PUID=99 PGID=100 JAVA_MEM_MB=1024 \
-    OPT_SETPERMS=Y LANG=C.UTF-8 TZ=UTC TINI_SUBREAPER=1
+    OPT_SETPERMS=Y VERSION=latest LANG=C.UTF-8 TZ=UTC TINI_SUBREAPER=1
 # No application add-ons, system ffmpeg or NVIDIA kernel driver in this image.
 # The host supplies GPU devices; NVIDIA's host runtime injects matching libraries.
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     bash ca-certificates coreutils findutils fontconfig gosu iproute2 net-tools \
-    openjdk-11-jre-headless procps tini tzdata \
+    openjdk-11-jre-headless procps python3 tini tzdata util-linux \
     libasound2t64 libavc1394-0 libfaad2 libfreetype6 libgif7 libharfbuzz0b \
     libiec61883-0 libjpeg-turbo8 libnsl2 libpng16-16t64 libraw1394-11 libtiff6 \
     libx11-6 libxext6 libxi6 libxrender1 libxtst6 \
@@ -31,6 +30,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
     && useradd --system --create-home --home-dir /opt/sagetv --shell /bin/bash sagetv
 COPY --from=stock /stock/server/ /usr/local/share/sagetv-dist/
 COPY --from=stock /stock/metadata/ /usr/local/share/sagetv-stock/
+COPY fetch-stock.py /usr/local/lib/sagetv-gpu/fetch-stock.py
 COPY rootfs/ /
 RUN sed -i 's/\r$//' /usr/local/bin/sagetv-gpu-* \
     && chmod 0755 /usr/local/bin/sagetv-gpu-* \

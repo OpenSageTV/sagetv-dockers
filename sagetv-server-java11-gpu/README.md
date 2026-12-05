@@ -8,18 +8,35 @@ Build locally for qualification until the maintainer publishes a supported tag.
 
 ## Stock application, optional plugins
 
-This image contains the unchanged official Linux/amd64 **SageTV 9.2.17** release.
-The OS and release download are hash-pinned. Sage.jar, stock FFmpeg and native
+This image runs the unchanged official Linux/amd64 SageTV release. Like the
+existing Docker images, **VERSION=latest** checks for a stable update each time
+the container starts. Set **VERSION=v9.2.18** (or another official release) to
+hold that version. A plugin-requested JVM restart does not check for updates.
+Fresh installations default to latest. When upgrading the image, retain an
+explicit VERSION to keep the current release, or select latest to allow official
+updates. The launcher never changes the administrator's VERSION setting.
+The OS is digest-pinned; official release archives are SHA256-verified. Sage.jar, stock FFmpeg and native
 libraries are checked at build, startup and after plugin staging. Add-ons are
 not baked in, and no EPG importer is selected. Use the normal SageTV plugin
 manager for an optional hardware-capable FFmpeg plugin or other add-ons.
 Stock FFmpeg is not replaced; GPU libraries alone cannot give it new encoders.
 No plugin, GPU or NVIDIA runtime is required for ordinary stock server boot.
 
-`VERSION`, if supplied, must be 9.2.17 or v9.2.17. This image does not download a
-different Core into persistent appdata on startup. Future official releases
-need an updated pin, matching image and affected qualification. Existing
-non-GPU images retain their original version-selection behavior.
+The image carries a verified fallback release, currently 9.2.18. Its sole
+build-time pin is `stock-release.json`; it is not a production version lock.
+New stable releases do not require editing the Dockerfile or rebuilding the
+image. GitHub's official release-asset SHA256 verifies newer downloads; a
+release lacking a digest is refused unless it exactly matches the baked pin.
+No third-party binary source or unchecked download fallback is used.
+
+If the release service is unavailable, latest starts the verified installed
+release, or the baked release on a fresh install. An unavailable explicit
+version is not silently substituted. A bad checksum or modified stock binary
+is an error, not an offline fallback. The selected release and protected-file
+manifest persist in `server/.sagetv-gpu-stock/`; runtime checks use that manifest,
+not an obsolete image-version label. Inspect its `release.json` for the actual
+running release. No automatic downgrade occurs with latest; an explicit older
+VERSION is administrator-directed and needs a database-compatible backup.
 
 ## Build / validate
 
@@ -44,15 +61,34 @@ See [validation results/limits](VALIDATION.md).
 
 ## Configuration and first boot
 
-Use **new, separate appdata**, initially empty. `/opt/sagetv/server` is seeded
-only when empty. Mismatching existing Core files are preserved and refused,
-not overwritten or silently downgraded. Back up any existing server before a
-separately planned migration; never run two instances against the same appdata.
+For a **first test**, use new, separate appdata. Existing official appdata can
+also be reused: back it up, stop the old container, preserve the same container
+media paths, and initially set VERSION to its current official release. The
+installer independently verifies that release's stock binaries before adopting
+it; an existing `.SAGE_CUR_VERSION` marker also identifies legacy installations.
+Once qualified, change VERSION to latest if automatic updates are wanted.
+Unrecognized or modified Core files are preserved and refused, not patched.
+Only one server may use an appdata directory at a time. The GPU lane retains
+an advisory lifetime lock; the older image does not honor it, so stopping the
+old container remains necessary.
+
+Before an official upgrade, affected distribution files, Wiz.bin and
+Sage.properties are backed up under `server/backups/gpu-update-VERSION-*/`.
+The live database/settings, local sagesettings and unrelated installed plugin/
+theme files are retained. Ordinary stock-distribution files can change with
+an official upgrade; the backup preserves their previous versions. A failed
+file-copy/state-write operation restores the affected previous files. A host
+power loss during installation can require manual restoration from the backup;
+do not restart repeatedly or delete it. These backups are not a substitute for
+a full offline appdata backup or a promise that every legacy customization is
+compatible. No recording, EPG, plugin configuration or media-path migration is
+performed automatically.
 
 | Setting | Default / behavior |
 | --- | --- |
 | PUID / PGID | 99 / 100; SageTV and its encoder children run non-root |
 | JAVA_MEM_MB | 1024 |
+| VERSION | latest stable on container start; exact numeric release with optional v holds a version |
 | TZ | UTC; set the site's timezone explicitly |
 | OPT_SETPERMS | Y; set N to retain already-managed appdata ownership |
 | JAVAOPTS | Optional whitespace-separated Java arguments; not shell-evaluated |
@@ -128,6 +164,33 @@ Container launch code lives outside the unchanged SageTV distribution. The
 verified original ImageLoader is preloaded for the JVM to avoid the embedded
 PNG 1.2 / modern global PNG 16 symbol conflict; no global preload, Core rebuild,
 PNG asset normalization or stock binary replacement is performed.
+
+This loader ordering is intentionally narrow and remains the main native-ABI
+maintenance risk. It applies to the verified stock ImageLoader in the SageTV
+JVM's environment, not `/etc/ld.so.preload`, host processes or a replacement
+library. Existing administrator LD_PRELOAD/LD_LIBRARY_PATH entries are retained.
+The PNG negative/positive probe and actual initial STV rendering must be rerun
+when the Ubuntu/native/font stack changes. New application releases still need
+affected qualification; latest is an update policy, not all-version certification.
+
+## Maintainer build/publish integration
+
+The existing `buildDockers.sh` and `buildTemplates.sh` remain unchanged; they
+still build/publish only their original targets. `buildJava11Gpu.py build`
+builds this isolated target (no push), and `buildJava11Gpu.py template --date
+YYYY-MM-DD` renders only the GPU `.xml.hbs` source into its matching Unraid XML.
+There is no new CI/publish workflow or automatic registry publication. The
+maintainer can call these two commands from the existing release process, then
+review and explicitly push `sagetvopen/sagetv-server-java11-gpu:latest` when ready.
+Keeping the OS digest current and rerunning affected gates remains image
+maintenance; refreshing `stock-release.json` only refreshes the fresh/offline
+fallback, not every production SageTV update.
+
+Unlike the legacy shared base, this lane uses its own small Tini/supervisor/
+launcher. It does not auto-install legacy native add-ons or silently import a
+Vibe Core. It **does** include official stock FFmpeg; it does **not** bundle a
+modern hardware FFmpeg replacement or application plugins. Such add-ons use
+SageTV's plugin manager. NVIDIA kernel drivers/toolkit remain host-managed.
 
 Host driver/kernel support, OS userspace and plugin hardware support are
 separate layers. No claim is made that every GPU/codec or every Docker Desktop/

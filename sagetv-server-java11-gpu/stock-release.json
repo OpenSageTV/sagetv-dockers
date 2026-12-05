@@ -1,6 +1,5 @@
 {
-  "version": "9.2.17",
-  "url": "https://github.com/OpenSageTV/sagetv-linux/releases/download/v9.2.17/sagetv-server_9.2.17_amd64.tar.gz",
-  "archive_sha256": "4b5494ed718c37e18b0ebb41d8e53f9b0ac891d712baf2fea9bb8de35e568095",
-  "sage_jar_sha256": "d76ded981b9bc51e25b9cec821b6abeb771b46c2996dc45e453349b5e703fcb0"
+  "version": "9.2.18",
+  "url": "https://github.com/OpenSageTV/sagetv-linux/releases/download/v9.2.18/sagetv-server_9.2.18_amd64.tar.gz",
+  "archive_sha256": "563d93fed15bcd26e3c12c7dca4e8e0ac05eccacdc495c08030030ebb8a52edd"
 }

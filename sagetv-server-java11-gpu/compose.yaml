@@ -9,6 +9,7 @@ services:
       PGID: "${PGID:-100}"
       TZ: "${TZ:-UTC}"
       JAVA_MEM_MB: "${JAVA_MEM_MB:-1024}"
+      VERSION: "${VERSION:-latest}"
     volumes:
       - appdata:/opt/sagetv
       - ${SAGETV_MEDIA:-/srv/sagetv/media}:/var/media:ro

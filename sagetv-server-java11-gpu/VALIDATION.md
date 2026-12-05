@@ -1,4 +1,68 @@
-# GPU image validation — 2026-12-04
+# GPU image validation
+
+## 2026-12-05 — maintainer review / official update policy
+
+Ken/jusjoken's review is addressed without changing any inherited image lane.
+The default is now VERSION=latest on container start, with an explicit official
+version override. The single baked fallback pin is9.2.18, not a production lock.
+The Unraid overview is shorter, appdata reuse is explained, recording storage
+uses `/mnt/user/sagemedia/tv`, and generated XML matches its source template.
+The README explains the standalone build helper, legacy-launcher differences,
+manager-owned add-ons and narrowly scoped original-ImageLoader preload risk.
+
+Affected validation on the new local production image
+`7598eb558ce8ea7814e0ef3d2f5f2be5c2fe4c8dfe57358003502bb60e6333cd`:
+
+-17 Linux unit/source/update tests pass (no skips): official release/tag/digest
+  selection; bad archives and unsafe paths; existing-appdata adoption; backup,
+  rollback and site-state preservation; offline and exact-version boundaries;
+  no automatic downgrade/reinstall; template parity and optional GPU routes.
+-8 actual isolated runtime gates pass on official9.2.18: no-GPU/non-root boot,
+  all20 protected files, stock software encode/decode, real TCP/UDP discovery,
+  official StageCleaner/hooks/JVM restart, container restart, graceful stop and
+  altered throwaway Core refusal without overwrite.
+-7 actual isolated upgrade/lifecycle gates pass: adopt real official9.2.17,
+  upgrade to latest9.2.18 with verified bytes and backup, preserve Wiz.bin byte-
+  for-byte before JVM start plus settings and unrelated plugin marker, boot
+  latest, refuse concurrent GPU-container appdata use, boot verified cache with
+  networking disabled, refuse an unavailable explicit version, and boot again
+  with preserved stock/site state. The plugin marker is a preservation fixture,
+  not a claim of a new plugin-manager install/removal test.
+-Actual9.2.18 native PNG negative/positive still reproduces the conflict
+  (exit6) and correction (exit0) using the unchanged official ImageLoader.
+  A separate existing toolchain compiled the probe; no compiler entered the
+  production image. UID99 retains synthetic GID65432 and actually opens the
+  mode0660 container-private test node. This is not a hardware GPU claim.
+-All owned test containers, volumes and networks are removed. Existing servers,
+  host drivers, media and production appdata are untouched; no registry push.
+
+Official9.2.18 archive SHA256:
+`563d93fed15bcd26e3c12c7dca4e8e0ac05eccacdc495c08030030ebb8a52edd`;
+Sage.jar SHA256:
+`5253f6a21259954045d0bf0e5b9ba33049fd19b58ac36ee0667b03e65562e13a`.
+The verified installed manifest, rather than a hardcoded image label, is used
+after upgrades and plugin staging. Latest checks GitHub only at container start,
+not every plugin-requested JVM restart. No unchecked download fallback is used.
+
+Separate subsequent9.2.17 qualification, completed before this review update:
+RTX2060/Turing on Ubuntu with driver620.73.04, actual plugin-manager install/
+update, Non-Pro playback/seek/captions/audio and Chromium/WebKit hardware
+pipelines, deinterlacing/selectable routes, failure/recovery and measured in-
+place H264 bitrate changes pass to recorded scope. Intel VAAPI/QSV full pipelines
+on Unraid pass the earlier isolated scope below; those used a manager-owned
+runtime as a read-only external fixture, not a seeded plugin. This review's
+9.2.18 CPU/native/upgrade gates do not relabel those older hardware results as
+a repeated9.2.18 GPU/client matrix. AMD, other untested host/vendor combinations
+and actual plugin-manager removal remain pre-registry release gates. Ken's
+independent Placeshifter connection also does not imply all-format certification.
+
+Reproduce the additional upgrade test (use your own verified prior image):
+
+```sh
+python3 sagetv-server-java11-gpu/tests/upgrade.py --image sagetv-gpu-test --old-image YOUR_VERIFIED_9_2_17_GPU_IMAGE --output /tmp/sagetv-gpu-upgrade.json
+```
+
+## 2026-12-04 — original qualification (historical exact scope)
 
 Status: implementation available for **draft upstream review**, not a published
 container release or universal hardware certification. All existing upstream
@@ -66,12 +130,13 @@ recording interrupted, appdata migrated or host GPU driver changed.
 
 ## Limits before release qualification
 
-- AMD and NVIDIA actual hardware pipelines are **not yet tested**. Their
-  userspace/configuration routes are supplied, not certified across all cards.
-- A full normal-manager install/update/remove of the optional hardware plugin
-  **inside this new image**, followed by actual client playback/seek, remains
-  a separate integration gate. External hardware-worker success and real
-  StageCleaner tests do not substitute for that end-to-end row.
+- AMD actual hardware pipelines and other untested host/vendor combinations
+  remain pending. Subsequent RTX2060 results are scoped above, not all-card
+  NVIDIA certification or a rerun on every future official SageTV release.
+- Actual normal-manager install/update and physical Non-Pro/browser playback/
+  seek inside the new image now pass on Ubuntu/RTX2060. Actual manager removal
+  remains separate. External Intel worker success and StageCleaner tests do
+  not substitute for an Intel plugin-manager end-to-end row.
 - Full SageMC/theme and physical client playback, unavailable GPU/codec fallback
   through a chosen plugin, and a backed-up existing-appdata migration are not
   promoted to PASS by the clean-start tests. No live migration is supplied.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Disposable PNG ABI and synthetic numeric GPU-group gates; not GPU playback."""
-import argparse,json,subprocess,time,uuid
+import argparse,json,subprocess,tempfile,time,uuid
 from pathlib import Path
 def command(*args,check=True):
     result=subprocess.run(['docker',*map(str,args)],capture_output=True,text=True,timeout=120)
@@ -8,7 +8,9 @@ def command(*args,check=True):
     return result
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--production',required=True)
-    p.add_argument('--debug',required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
+    p.add_argument('--debug',required=True,help='Image whose actual stock library/OS is tested')
+    p.add_argument('--compiler-image',help='Optional existing toolchain image; compiler never enters production')
+    p.add_argument('--output',type=Path,required=True);a=p.parse_args()
     if a.output.exists():p.error('Unique output required')
     token=uuid.uuid4().hex[:12];label='org.sagetv.gpu.native';owned=[]
     report=dict(passed=False,scope='PNG native decode and synthetic mapped-group handling; not a GPU or STV matrix')
@@ -18,7 +20,19 @@ def main():
         command('create','--name',name,'--label',label+'='+token,'--network','none',
                 '--ulimit','core=0','--entrypoint','sleep',a.debug,'300');owned.append(name)
         command('cp',Path(__file__).with_name('png-probe.c'),name+':/tmp/png-probe.c')
-        command('start',name);command('exec',name,'gcc','-o','/tmp/png-probe','/tmp/png-probe.c','-ldl')
+        command('start',name)
+        compiler=name
+        if a.compiler_image:
+            compiler='sagetv-gpu-compiler-'+token
+            command('create','--name',compiler,'--label',label+'='+token,'--network','none',
+                    '--entrypoint','sleep',a.compiler_image,'300');owned.append(compiler)
+            command('cp',Path(__file__).with_name('png-probe.c'),compiler+':/tmp/png-probe.c')
+            command('start',compiler)
+        command('exec',compiler,'gcc','-o','/tmp/png-probe','/tmp/png-probe.c','-ldl')
+        if a.compiler_image:
+            with tempfile.TemporaryDirectory(prefix='sagetv-png-probe-') as tmp:
+                binary=Path(tmp)/'png-probe';command('cp',compiler+':/tmp/png-probe',binary)
+                command('cp',binary,name+':/tmp/png-probe')
         base='/usr/local/share/sagetv-dist';png=base+'/STVs/SageTV7/Themes/Standard/BlackBGFillSquare.png'
         negative=command('exec','-e','LD_LIBRARY_PATH='+base,name,'/tmp/png-probe',base+'/libImageLoader.so',png,check=False)
         if negative.returncode not in (6,134):raise RuntimeError('Expected isolated PNG conflict not reproduced: '+str(negative.returncode))
