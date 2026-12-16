@@ -15,7 +15,7 @@ import sys
 import tempfile
 import time
 
-VERSION='1.1.3'
+VERSION='1.1.4'
 ENGINE=Path('/opt/sagetv-gpu-check/engine/bin/ffmpeg')
 VENDORS={'0x8086':'intel','0x1002':'amd','0x10de':'nvidia'}
 STATUSES=('PASS','FAIL','UNSUPPORTED','NOT_TESTED')
@@ -189,7 +189,8 @@ def run_pipeline(engine,env,recipe,fixtures,directory,execute=run):
         # libraries, permissions, device/session initialization remain FAIL.
         unsupported=(tested['code']>0 and tested['code']!=124 and any(message in tested['err'].lower() for message in (
                      'codec not supported',"provided device doesn't support required nvenc features",
-                     'no support for codec','no usable decoding profile','no usable encoding profile')))
+                     'no support for codec','no usable decoding profile','no usable encoding profile',
+                     'no usable encoding entrypoint found for profile')))
         result.update(status='FAIL',reason='Hardware pipeline failed or produced fewer than30 frames',
                       exitCode=tested['code'],diagnostics=tested['err'])
         if unsupported:result.update(status='UNSUPPORTED',reason='Hardware/driver explicitly rejects requested codec profile/features')

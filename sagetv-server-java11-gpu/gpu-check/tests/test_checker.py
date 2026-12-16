@@ -159,7 +159,10 @@ class CheckerTest(unittest.TestCase):
             for code,message,expected in ((218,'No support for codec mpeg2video profile 4','UNSUPPORTED'),
                                           (-11,'No support for codec mpeg2video profile 4','FAIL'),
                                           (1,'Cannot load libcuda.so.1','FAIL'),(124,'No usable decoding profile','FAIL'),
-                                          (218,'No usable encoding profile found','UNSUPPORTED'),(124,'No usable encoding profile found','FAIL')):
+                                          (218,'No usable encoding profile found','UNSUPPORTED'),(124,'No usable encoding profile found','FAIL'),
+                                          (218,'No usable encoding entrypoint found for profile VAProfileAV1Profile0 (32).','UNSUPPORTED'),
+                                          (-6,'No usable encoding entrypoint found for profile VAProfileAV1Profile0 (32).','FAIL'),
+                                          (124,'No usable encoding entrypoint found for profile VAProfileAV1Profile0 (32).','FAIL')):
                 def fake(*a,**k):return dict(code=code,seconds=.1,out='',err=message)
                 self.assertEqual(checker.run_pipeline(Path('/private/ffmpeg'),{},recipe,dict(progressive=source),directory,fake)['status'],expected)
 

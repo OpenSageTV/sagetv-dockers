@@ -61,6 +61,12 @@ Native Windows `d3d12va` and WSL Mesa VAAPI are separate APIs; a PASS for one
 does not establish MPEG-2 decoding through the other. No driver, Core, plugin,
 playback setting or appdata is changed by running this standalone checker.
 
+Version1.1.4 also recognizes FFmpeg's explicit “No usable encoding entrypoint
+found for profile” rejection as UNSUPPORTED. UHD770's absent AV1 encoding
+entrypoint is the observed example; crashes, missing libraries and timeouts
+remain FAIL even if the same text appears. Frame and independent-decode gates
+are unchanged. This classification does not qualify a new GPU pipeline.
+
 From the repository root, run:
 `python3 -B -m unittest discover -s sagetv-server-java11-gpu/gpu-check/tests -v`.
 Docker packaging and real-host results are recorded in the target VALIDATION.md.

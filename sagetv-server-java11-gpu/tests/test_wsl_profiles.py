@@ -6,8 +6,13 @@ class WslIsolation(unittest.TestCase):
  def test_native_inputs_do_not_select_wsl(self):
   for name in ('Dockerfile','compose.yaml','compose.nvidia.yaml','compose.dri.yaml','rootfs/usr/local/bin/sagetv-gpu-entrypoint'):
    text=(ROOT/name).read_text()
-   for token in ('LIBVA_DRIVER_NAME: d3d12','MESA_D3D12_DEFAULT_ADAPTER_NAME','/dev/dxg','/usr/lib/wsl'):
+   for token in ('LIBVA_DRIVER_NAME: d3d12','MESA_D3D12_DEFAULT_ADAPTER_NAME','/usr/lib/wsl'):
     self.assertNotIn(token,text,name)
+   if name != 'rootfs/usr/local/bin/sagetv-gpu-entrypoint':
+    self.assertNotIn('/dev/dxg',text,name)
+  entrypoint=(ROOT/'rootfs/usr/local/bin/sagetv-gpu-entrypoint').read_text()
+  self.assertEqual(entrypoint.count('/dev/dxg'),1)
+  self.assertIn('[[ -d /dev/dri || -c /dev/nvidia0 || -c /dev/dxg ]] || echo',entrypoint)
  def test_storage_image_and_adapter_are_explicit(self):
   base=(ROOT/'compose.wsl.yaml').read_text();va=(ROOT/'compose.wsl-vaapi.yaml').read_text()
   for key in ('IMAGE','APPDATA','MEDIA','RECORDINGS','GUIDE'):self.assertIn('${SAGETV_WSL_'+key+':?',base)

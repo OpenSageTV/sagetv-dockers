@@ -25,7 +25,7 @@ for device in /dev/dri/* /dev/nvidia* /dev/nvidia-caps/*; do
 done
 if [[ "${OPT_SETPERMS:-Y}" == Y ]]; then chown -R "$uid:$gid" "$root"; fi
 gosu sagetv test -w "$root" || { echo 'Appdata is not writable by SageTV' >&2; exit 32; }
-[[ -d /dev/dri || -c /dev/nvidia0 ]] || echo 'No GPU supplied; stock CPU-only operation remains available.'
+[[ -d /dev/dri || -c /dev/nvidia0 || -c /dev/dxg ]] || echo 'No GPU supplied; stock CPU-only operation remains available.'
 export PIDFILE=/tmp/sagetv.pid
 cd "$root"
 exec /usr/local/bin/sagetv-gpu-supervisor
