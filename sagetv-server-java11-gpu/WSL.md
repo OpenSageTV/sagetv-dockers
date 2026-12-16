@@ -1,16 +1,20 @@
-# Windows-hosted Linux Docker (opt-in, qualification in progress)
+# Windows-hosted Linux Docker (opt-in, qualified paths)
 
 Publication update2026-12-09: supported RTX2060 NVENC/NVDEC and RX5500 H264
 VAAPI plugin/client rows now have scoped commissioning evidence in
 [GPU_TEST_RESULTS.md](GPU_TEST_RESULTS.md). Failed/unsupported D3D12 profiles
-remain explicit. The test host's hypervisor instability and subsequent
-experimental Mesa/MPEG2 work are on hold, not qualified or shipped here.
-These examples remain opt-in; native Linux/Unraid defaults are unaffected.
+remain explicit. The test host's hypervisor instability and separate Mesa/MPEG2
+driver work remain outside this image. The measured mixed-decode/VAAPI-encode
+and NVENC paths below are qualified for their stated hardware and versions,
+not experimental features. These examples remain opt-in because WSL device
+and network mappings are host-specific; native Linux/Unraid defaults are
+unaffected.
 
 These overrides reuse the stock Java11 GPU Linux image. They are **not** a
 Windows-container image and do not modify the existing Linux/Unraid defaults.
 STOCK-011 / GPU-WSL-001 / MIM-WSL-001 own commissioning and hardware evidence.
-No WSL GPU/client PASS is claimed by adding these examples.
+The scoped passes below come from installed plugins and actual clients, not
+from merely adding Compose examples.
 
 ## Prerequisites and isolation
 
@@ -83,6 +87,28 @@ timestamps, captions and audio separately. If MPEG2 decoding or a VA filter is
 unsupported, report software decode/filter fallback accurately; Hardware Only
 must not pretend it passed. Runtime bitrate control needs independent output
 measurement on this backend, not an inherited NVENC/QSV or switching result.
+
+### RX5500 on Windows185 (2026-12-16)
+
+The stock Docker lab with RX5500 driver 32.0.12019.7004, WSL kernel 6.18.58.1,
+Mesa 26.2.4 and manager-installed FFmpeg/MIM 0.1.42/0.4.44 passes actual
+H.264 VAAPI encoding with software MPEG-2 decoding on the Fire TV Non-Pro:
+Fixed, Direct HLS, responsive HLS and Transcoded Push each start and recover
+after an ordered seek. All four transports also pass
+authored EOF; Chromium and WebKit HLS pass startup, seeks, captions and EOF.
+Stock SageTV files verify 20/20 unchanged. This mixed pipeline is a supported
+scoped route, not an experimental full-GPU claim.
+
+On this AMD adapter, both retained Mesa 26.2.4 and candidate 26.3.2 reject
+MPEG-2 VAAPI decode, even with the MPEG-2 opt-in enabled. Configure the
+optional FFmpeg plugin's `hardware.hardware_decode=false` and
+`hardware.direct_hardware_decode=false` for MPEG-2 sources on this profile;
+the selected `h264_vaapi` encoder remains hardware accelerated. H.264/HEVC
+decode and encode and standalone VAAPI scaling/deinterlacing pass the packaged
+GPU checker, but those are separate capabilities, not a full MPEG-2 pipeline.
+In-place VAAPI bitrate adjustment is not qualified on this driver; keep the
+fixed/switching fallback. Do not generalize this profile to other AMD cards,
+drivers, live sources or native Linux.
 
 ## Qualified Windows226 scope (2026-12-06)
 

@@ -221,7 +221,10 @@ recording interrupted, appdata migrated or host GPU driver changed.
 
 ## Limits before release qualification
 
-- AMD actual hardware pipelines and other untested host/vendor combinations
+- Native Linux RX5500 and the scoped Windows185 WSL RX5500 mixed
+  software-MPEG2-decode/hardware-H264-encode pipelines are measured in
+  GPU_TEST_RESULTS.md. Full-GPU MPEG2 and in-place VAAPI bitrate remain
+  unqualified on that Windows driver. Other untested host/vendor combinations
   remain pending. Subsequent RTX2060 results are scoped above, not all-card
   NVIDIA certification or a rerun on every future official SageTV release.
 - Actual normal-manager install/update and physical Non-Pro/browser playback/

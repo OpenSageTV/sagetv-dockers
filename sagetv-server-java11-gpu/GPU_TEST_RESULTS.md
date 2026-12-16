@@ -13,6 +13,7 @@ SageTV manager add-ons, not bundled image replacements.
 | Native Windows NVIDIA/AMD | RTX2060 NVENC and RX5500 AMF supported native output, measured rate and consumer rows qualified through stock plugins. Not a claim of universal D3D12, GPU-only filtering or all driver support. |
 | Windows WSL2 NVIDIA | Explicit opt-in WSL profile: NVDEC/NVENC checker14PASS/1UNSUPPORTED and supported plugin/Non-Pro/browser recorded/growing consumers. D3D12 VAAPI is separately6PASS/4FAIL/3UNSUPPORTED, not an NVENC alias. |
 | Windows WSL2 RX5500 | Explicit opt-in D3D12 VAAPI profile with supported H264 encode/consumer and measured profile-specific rate follow-up. Checker retains6PASS/4FAIL/3UNSUPPORTED; HEVC, MPEG2 decode and GPU VPP failures are not passed by software fallback. |
+| Windows185 WSL2 RX5500, 2026-12-16 | Separate stock Docker lab with Mesa26.2.4 and MIM0.4.44: hardware H264 VAAPI encode plus software MPEG2 decode passes Fire TV Non-Pro Fixed, Direct HLS, responsive HLS and Transcoded Push startup/ordered seek/EOF; Chromium/WebKit HLS startup/seek/caption/EOF. Packaged checker confirms H264/HEVC decode/encode and standalone VPP on this exact image/driver. MPEG2 VAAPI decode remains unsupported on both tested Mesa builds; no full-GPU MPEG2 or in-place VAAPI rate claim. |
 
 Owning scoped records: GPU-CHECK-003/004, STOCK-011/012/013/015,
 MIM-INTEL-WIN-001, MIM-AMD-WIN-001/002, MIM-AMD-WSL-001/002,
