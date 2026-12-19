@@ -1,5 +1,20 @@
 # GPU image validation
 
+## Exact committed-image release check, 2026-12-19
+
+The draft-PR source at `c9efcce` built as an isolated production image with
+ID `sha256:c964ed0bf03ce35f26f45f4ae28bae5006c3d8ca8f29c213bb064698afc934d0`.
+Its eight real no-GPU stock runtime gates, protected-file check, original PNG
+negative/positive probe, and non-root synthetic-device open pass. Source tests
+ran 26 with one host-specific symlink skip; checker tests passed 18/18. Base,
+DRI and NVIDIA Compose syntax passes with an explicit NVIDIA UUID supplied for
+the latter. The packaged checker correctly reports NOT_TESTED without a mapped
+GPU. This is exact-image runtime/native qualification, not a new physical GPU
+or client playback result. The previously recorded Intel, RX5500 and RTX2060
+rows retain their exact scopes. Only documentation changed after the last
+runtime-source commit (`b58d4be`). Registry publication remains with the
+maintainer; no image has been published by this check.
+
 ## Publication refresh,2026-12-09
 
 PUBLISH-002 rebuilds the ordinary stock target (no experimental Mesa layer).
