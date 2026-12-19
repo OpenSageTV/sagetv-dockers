@@ -145,8 +145,9 @@ runtime as a read-only external fixture, not a seeded plugin. This review's
 9.2.18 CPU/native/upgrade gates do not relabel those older hardware results as
 a repeated9.2.18 GPU/client matrix. The subsequently completed native-Linux
 RX5500 result is recorded in GPU_TEST_RESULTS.md and does not certify AMD on
-Unraid. Other claimed-but-untested host/vendor combinations and actual
-plugin-manager removal remain pre-registry release gates. Ken's
+Unraid. Other claimed-but-untested host/vendor combinations remain
+pre-registry release gates. Plugin-manager removal was not tested and is not
+required for the Beta image release. Ken's
 independent Placeshifter connection also does not imply all-format certification.
 
 Reproduce the additional upgrade test (use your own verified prior image):
@@ -231,7 +232,8 @@ recording interrupted, appdata migrated or host GPU driver changed.
   NVIDIA certification or a rerun on every future official SageTV release.
 - Actual normal-manager install/update and physical Non-Pro/browser playback/
   seek inside the new image now pass on Ubuntu/RTX2060. Actual manager removal
-  remains separate. External Intel worker success and StageCleaner tests do
+  was not tested and is not a Beta image release gate. External Intel worker
+  success and StageCleaner tests do
   not substitute for an Intel plugin-manager end-to-end row.
 - Full SageMC/theme and physical client playback, unavailable GPU/codec fallback
   through a chosen plugin, and a backed-up existing-appdata migration are not

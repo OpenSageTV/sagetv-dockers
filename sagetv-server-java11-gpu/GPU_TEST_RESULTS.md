@@ -148,9 +148,11 @@ and every advertised client route before in-place control is marked qualified.
 
 ## Remaining boundaries
 
-Unraid AMD, P400/other cards, untested host/vendor combinations, actual manager removal,
+Unraid AMD, P400/other cards, untested host/vendor combinations,
 NVIDIA physical iPhone/Windows/Unraid certification, production adaptive HEVC
 and live Transcoded Push in-place control are not closed by these results.
+Actual plugin-manager removal was not tested and is not a Beta Docker image
+release requirement.
 Desktop WebKit is not physical Safari. A generated growing file is not a new
 live-tuner qualification. Earlier live broadcast tests remain distinct. The
 template stays Beta; maintainer registry/distribution approval is separate.
