@@ -148,7 +148,7 @@ and every advertised client route before in-place control is marked qualified.
 
 ## Remaining boundaries
 
-AMD, P400/other cards, untested host/vendor combinations, actual manager removal,
+Unraid AMD, P400/other cards, untested host/vendor combinations, actual manager removal,
 NVIDIA physical iPhone/Windows/Unraid certification, production adaptive HEVC
 and live Transcoded Push in-place control are not closed by these results.
 Desktop WebKit is not physical Safari. A generated growing file is not a new

@@ -143,8 +143,10 @@ place H264 bitrate changes pass to recorded scope. Intel VAAPI/QSV full pipeline
 on Unraid pass the earlier isolated scope below; those used a manager-owned
 runtime as a read-only external fixture, not a seeded plugin. This review's
 9.2.18 CPU/native/upgrade gates do not relabel those older hardware results as
-a repeated9.2.18 GPU/client matrix. AMD, other untested host/vendor combinations
-and actual plugin-manager removal remain pre-registry release gates. Ken's
+a repeated9.2.18 GPU/client matrix. The subsequently completed native-Linux
+RX5500 result is recorded in GPU_TEST_RESULTS.md and does not certify AMD on
+Unraid. Other claimed-but-untested host/vendor combinations and actual
+plugin-manager removal remain pre-registry release gates. Ken's
 independent Placeshifter connection also does not imply all-format certification.
 
 Reproduce the additional upgrade test (use your own verified prior image):
