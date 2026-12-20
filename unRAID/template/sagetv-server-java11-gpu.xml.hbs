@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>sagetvopen-sagetv-server-java11-gpu</Name>
+  <Repository>sagetvopen/sagetv-server-java11-gpu</Repository>
+  <Registry>https://hub.docker.com/r/sagetvopen/sagetv-server-java11-gpu/</Registry>
+  <Project>https://github.com/OpenSageTV/sagetv-dockers</Project>
+  <Support>https://github.com/OpenSageTV/Community/discussions</Support>
+  <Date>{{TEMPLATE_DATE}}</Date>
+  <Beta>True</Beta>
+  <Network>host</Network>
+  <Privileged>false</Privileged>
+  <Overview>SageTV DVR with Java 11 on modern Ubuntu, with optional Intel, AMD or NVIDIA hardware transcoding through a compatible SageTV plugin. By default, a fresh installation uses the latest official SageTV release; existing installations keep their version when Docker is updated or restarted. Existing Docker images are unchanged. For a first test, use separate appdata. To reuse an existing server, back it up and stop its old container first.&#xD;&#xA;&#xD;&#xA;GPU device setup notes (use only installed hardware):&#xD;&#xA; - Intel: expected path field, e.g. /dev/dri/renderD128. ALSO add a Device entry with that path, or Extra Parameters --device=/dev/dri/renderD128.&#xD;&#xA; - AMD: expected path field, e.g. /dev/dri/renderD129. ALSO add a Device entry with that path, or Extra Parameters --device=/dev/dri/renderD129. Your actual node may be renderD128; numbering does not identify the vendor.&#xD;&#xA; - NVIDIA: no manual device-path field; use supported host NVIDIA integration, Extra Parameters --runtime=nvidia and NVIDIA_VISIBLE_DEVICES=GPU-your-actual-UUID with capabilities compute,video,utility. The runtime injects driver libraries and nodes such as /dev/nvidia0, /dev/nvidiactl and /dev/nvidia-uvm. Mapping those paths alone is not sufficient.&#xD;&#xA;Intel/AMD expected-path variables only validate the checker selection; they do NOT map devices. Leave them blank for CPU-only operation. Add one mapping per selected device, not duplicates. No blank Device entries are pre-seeded because Unraid may emit an invalid empty --device argument. A nonexistent mapping prevents Docker startup. Run sagetv-gpu-check in the container console to test without an FFmpeg plugin. See the GPU README for details and tested hardware.</Overview>
+  <Category>MediaServer:Video</Category>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <Icon>https://raw.githubusercontent.com/OpenSageTV/sagetv-dockers/master/resources/SageTVOS_icon.png</Icon>
+  <ExtraParams/>
+  <Config Name="SageTV Appdata" Target="/opt/sagetv" Default="/mnt/user/appdata/sagetv-server-java11-gpu" Mode="rw" Type="Path" Display="always" Required="true" Description="Use separate appdata for testing. To reuse existing appdata, back it up and stop the old container first.">/mnt/user/appdata/sagetv-server-java11-gpu</Config>
+  <Config Name="Media" Target="/var/media" Default="/mnt/user/sagemedia" Mode="ro" Type="Path" Display="always" Required="true" Description="Read-only existing library by default; configure recording writes separately.">/mnt/user/sagemedia</Config>
+  <Config Name="Recording storage" Target="/var/tv" Default="/mnt/user/sagemedia/tv" Mode="rw" Type="Path" Display="always" Required="false" Description="Choose your recording share and configure this path in SageTV; use separate writes for simultaneous test servers.">/mnt/user/sagemedia/tv</Config>
+  <Config Name="Extra media" Target="/var/mediaext" Default="/mnt/user/media/videos" Mode="ro" Type="Path" Display="advanced" Required="false" Description="Optional read-only imported media.">/mnt/user/media/videos</Config>
+  <Config Name="User ID" Target="PUID" Default="99" Type="Variable" Display="advanced" Required="true" Description="Non-root SageTV UID.">99</Config>
+  <Config Name="Group ID" Target="PGID" Default="100" Type="Variable" Display="advanced" Required="true" Description="Primary GID; mapped GPU groups are discovered separately.">100</Config>
+  <Config Name="Timezone" Target="TZ" Default="UTC" Type="Variable" Display="always" Required="true" Description="Set your local timezone.">UTC</Config>
+  <Config Name="JVM heap MB" Target="JAVA_MEM_MB" Default="1024" Type="Variable" Display="advanced" Required="true" Description="Java heap megabytes.">1024</Config>
+  <Config Name="SageTV version (optional)" Target="VERSION" Default="" Type="Variable" Display="always" Required="false" Description="Leave blank: latest on fresh install, keep installed SageTV on Docker updates/restarts. Set latest for automatic stable updates, or an exact release such as v9.2.18."/>
+  <Config Name="Set appdata ownership" Target="OPT_SETPERMS" Default="Y" Type="Variable" Display="advanced" Required="true" Description="Y sets appdata ownership; N retains managed ownership.">Y</Config>
+  <Config Name="Intel expected device path (optional)" Target="SAGETV_INTEL_GPU_DEVICE" Default="" Type="Variable" Display="always" Required="false" Description="Intel VAAPI/QSV example: /dev/dri/renderD128. This checker selection does NOT map host hardware. Also Add another Path/Port/Variable/Label/Device - Device with that value, or use Extra Parameters --device=/dev/dri/renderD128. Leave blank if unused; numbering varies."/>
+  <Config Name="AMD expected device path (optional)" Target="SAGETV_AMD_GPU_DEVICE" Default="" Type="Variable" Display="always" Required="false" Description="AMD VAAPI example: /dev/dri/renderD129 (possibly renderD128). This checker selection does NOT map hardware. Also add a Device entry with that path or Extra Parameters --device=/dev/dri/renderD129. Leave blank if unused; no VAAPI /dev/kfd requirement."/>
+  <Config Name="NVIDIA GPU UUID (optional)" Target="NVIDIA_VISIBLE_DEVICES" Default="" Type="Variable" Display="always" Required="false" Description="NVIDIA: not a filesystem path. Set your GPU-... UUID with configured host NVIDIA integration and Extra Parameters --runtime=nvidia; the runtime injects /dev/nvidia* plus driver libraries. Leave blank for Intel/AMD/CPU-only."/>
+  <Config Name="NVIDIA library capabilities" Target="NVIDIA_DRIVER_CAPABILITIES" Default="compute,video,utility" Type="Variable" Display="advanced" Required="false" Description="NVIDIA host-injected video/compute/utility libraries.">compute,video,utility</Config>
+</Container>

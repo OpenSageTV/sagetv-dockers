@@ -1,0 +1,34 @@
+name: Java11 GPU source checks
+
+on:
+  push:
+    branches: [stock-java11-gpu]
+  pull_request:
+    paths:
+      - 'sagetv-server-java11-gpu/**'
+      - 'buildJava11Gpu.py'
+      - '.github/workflows/java11-gpu-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stock-gpu-contracts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Check isolated container and version-policy contracts
+        run: python -m unittest discover -s sagetv-server-java11-gpu/tests -p 'test_*.py'
+      - name: Check plugin-independent GPU diagnostic contracts
+        run: python -m unittest discover -s sagetv-server-java11-gpu/gpu-check/tests -p 'test_*.py'
+      - name: Check launcher syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          find sagetv-server-java11-gpu/rootfs -type f -print0 | while IFS= read -r -d '' file; do
+            if head -n 1 "$file" | grep -Eq '^#!.*(bash|/sh)'; then bash -n "$file"; fi
+          done

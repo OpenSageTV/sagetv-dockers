@@ -1,0 +1,10 @@
+# Add AFTER compose.yaml and compose.wsl.yaml, instead of compose.nvidia.yaml.
+# D3D12 VAAPI is a separate measured backend, not an NVENC alias.
+services:
+  sagetv:
+    devices:
+      - "${SAGETV_WSL_VA_DEVICE:?Set an existing qualified WSL DRM node}:${SAGETV_WSL_VA_DEVICE:?Set an existing qualified WSL DRM node}"
+    environment:
+      LIBVA_DRIVER_NAME: d3d12
+      LD_LIBRARY_PATH: /usr/lib/wsl/lib
+      MESA_D3D12_DEFAULT_ADAPTER_NAME: "${SAGETV_WSL_ADAPTER:?Set the intended Windows GPU adapter substring}"

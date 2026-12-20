@@ -1,0 +1,17 @@
+# Explicit opt-in only. Never load this override on native Linux or Unraid.
+# Requires WSL2, a verified local image and independently mounted SMB paths.
+services:
+  sagetv:
+    image: "${SAGETV_WSL_IMAGE:?Set the verified locally built GPU image}"
+    environment:
+      # Driver stubs are not necessarily in the image's dynamic-loader cache.
+      # Native Linux/Unraid do not inherit this explicitly selected override.
+      LD_LIBRARY_PATH: /usr/lib/wsl/lib
+    devices:
+      - /dev/dxg:/dev/dxg
+    volumes:
+      - "${SAGETV_WSL_APPDATA:?Set separate Linux-filesystem appdata}:/opt/sagetv"
+      - "${SAGETV_WSL_MEDIA:?Set the verified read-only media mount}:/var/media:ro"
+      - "${SAGETV_WSL_RECORDINGS:?Set the dedicated test recording folder}:/var/tv"
+      - "${SAGETV_WSL_GUIDE:?Set the verified read-only guide mount}:/guide:ro"
+      - /usr/lib/wsl:/usr/lib/wsl:ro
